@@ -205,7 +205,7 @@ public static class TimeTool
         Window = TimeSpan.FromSeconds(60 * 2),
     });
 
-    [Description("Gets the current date and time, optionally before and after a delay. Rate limited to two time checks per sliding window of size 2 minutes. Two checks per sliding window enables \"check after nearby approaching deadline\" comparison.")]
+    [Description("Gets the current date and time, optionally before and after a delay. Rate limited to two time checks (including failed attempts) per sliding window of size 2 minutes. Two checks per sliding window enables \"check after nearby approaching deadline\" comparison.")]
     public static async Task<string> Time([Description("If not null, sleeps this duration then reports time after delay. Minimum 5s, exclude/null for instant time check.")] int? sleepMs = null)
     {
         try
@@ -523,17 +523,19 @@ public static class FileLauncherTool
             process.StandardInput.Close();
 
             var stdoutSourceFile = new StreamFile(process.StandardOutput.BaseStream) { ShouldDispose = true };
-            var stdoutFile = await thisProcessRunDir.CreateFileAsync("stdout", overwrite: true, default);
             var stdoutTask = thisProcessRunDir.CreateCopyOfAsync(stdoutSourceFile, overwrite: true, "stdout", default);
 
             var stderrSourceFile = new StreamFile(process.StandardError.BaseStream) { ShouldDispose = true };
-            var stderrFile = await thisProcessRunDir.CreateFileAsync("stderr", overwrite: true, default);
             var stderrTask = thisProcessRunDir.CreateCopyOfAsync(stderrSourceFile, overwrite: true, "stderr", default);
 
             bool timedOut = false;
+            IChildFile? stdoutFile = null;
+            IChildFile? stderrFile = null;
             if (!async)
             {
-                var processCompletionTask = Task.WhenAll(stdoutTask, stderrTask, process.WaitForExitAsync());
+                var processCompletionTask = Task.WhenAll(stdoutTask, stderrTask);
+                await process.WaitForExitAsync();
+
                 var completedTask = await Task.WhenAny(processCompletionTask, Task.Delay(processStartTimeoutMs));
                 timedOut = completedTask != processCompletionTask;
 
@@ -554,6 +556,10 @@ public static class FileLauncherTool
                 {
                     await processCompletionTask;
                 }
+
+                // Capture the returned files (best-effort; may be null if timed out and never completed)
+                stdoutFile = await stdoutTask;
+                stderrFile = await stderrTask;
             }
 
             var stdinFile = await thisProcessRunDir.CreateFileAsync("stdin", overwrite: true, default);
@@ -573,8 +579,14 @@ public static class FileLauncherTool
             await binaryPathFile.WriteTextAsync(psi.FileName, default);
             await argumentsFile.WriteTextAsync(psi.Arguments, default);
 
-            var stdout = await stdoutFile.ReadTextAsync();
-            var stderr = await stderrFile.ReadTextAsync();
+            string? stdout = null;
+            string? stderr = null;
+            
+            if (stdoutFile is not null)
+                stdout = await stdoutFile.ReadTextAsync();
+
+            if (stderrFile is not null)
+                stderr = await stderrFile.ReadTextAsync();
 
             if (timedOut)
             {
@@ -584,8 +596,8 @@ public static class FileLauncherTool
                     Pid: process.Id,
                     Mode: fileIdStartMode.ToString(),
                     ExitCode: -1,
-                    Stdout: string.IsNullOrEmpty(stdout) ? null : TrimToMaxByteLength(stdout, thisProcessRunDir.Id, "stdout", stdoutFile.Id, $"{process.Id}"),
-                    Stderr: string.IsNullOrEmpty(stderr) ? null : TrimToMaxByteLength(stderr, thisProcessRunDir.Id, "stderr", stderrFile.Id, $"{process.Id}"),
+                    Stdout: string.IsNullOrEmpty(stdout) ? null : TrimToMaxByteLength(stdout, thisProcessRunDir.Id, "stdout", stdoutFile?.Id, $"{process.Id}"),
+                    Stderr: string.IsNullOrEmpty(stderr) ? null : TrimToMaxByteLength(stderr, thisProcessRunDir.Id, "stderr", stderrFile?.Id, $"{process.Id}"),
                     TimedOut: true,
                     Error: $"Process timed out after {processStartTimeoutMs}ms and was killed.",
                     ProcessStdioMemoryPersistFolderId: thisProcessRunDir.Id
@@ -596,8 +608,8 @@ public static class FileLauncherTool
                 Pid: process.Id,
                 Mode: fileIdStartMode.ToString(),
                 ExitCode: async ? null : process.ExitCode,
-                Stdout: string.IsNullOrEmpty(stdout) ? null : TrimToMaxByteLength(stdout, thisProcessRunDir.Id, "stdout", stdoutFile.Id, $"{process.Id}"),
-                Stderr: string.IsNullOrEmpty(stderr) ? null : TrimToMaxByteLength(stderr, thisProcessRunDir.Id, "stderr", stderrFile.Id, $"{process.Id}"),
+                Stdout: string.IsNullOrEmpty(stdout) ? null : TrimToMaxByteLength(stdout, thisProcessRunDir.Id, "stdout", stdoutFile?.Id, $"{process.Id}"),
+                Stderr: string.IsNullOrEmpty(stderr) ? null : TrimToMaxByteLength(stderr, thisProcessRunDir.Id, "stderr", stderrFile?.Id, $"{process.Id}"),
                 TimedOut: false,
                 ProcessStdioMemoryPersistFolderId: thisProcessRunDir.Id
             );
