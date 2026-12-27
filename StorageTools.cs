@@ -1026,7 +1026,7 @@ public static class StorageTools
         }
     }
 
-    [Description("Gets information about seen storable items by its ID, including custom mount aliases. Recommended for precise ranged read/write windows or for incremental/re-reads to discern updates or appends. Yields ID, name, storage type, size in bytes, line count, and datetime property metadata.")]
+    [Description("Gets information about seen storable items by its ID, including custom mount aliases. Recommended for precise ranged read/write windows or for incremental-reads or re-reads to discern updates or appends. Yields ID (underlying ID for aliases), name, storage type, size in bytes, line count, and datetime property metadata.")]
     public static async Task<StorableInfoResult[]> Info(string[] ids)
     {
         var results = new List<StorableInfoResult>();
