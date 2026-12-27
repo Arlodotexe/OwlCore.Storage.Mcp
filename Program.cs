@@ -645,7 +645,7 @@ public static class FileLauncherTool
                 var excludedLines = endLine - keep;
                 return trimmed
                     + $"\n\n[Output truncated to {StartStdioRangeMaxBytes} bytes. "
-                    + $"{excludedLines} lines excluded. Read {fullPersistedFileId} in exact folderId `{processRunRelPathDir}` by name `{trimmedContentKind}`, or navigate manually to and from its parent `memory://tools/start/{pid}/`, with startLine {keep + 1} to continue.]";
+                    + $"{excludedLines} lines excluded. Read fullPersistedFileId `{fullPersistedFileId}` in exact folderId `{processRunRelPathDir}` by file name `{trimmedContentKind}`, or navigate manually to its parent from the alias by relative path `memory://tools/start/{pid}/` (process pid = folder name), with startLine {keep + 1} to continue.]";
             }
             keep--;
         }
@@ -660,7 +660,7 @@ public static class FileLauncherTool
         var resumeColumn = prefix.Length + 1; // 1-based column: first char after the inline partial view
         return prefix
             + $"\n\n[Output truncated to {StartStdioRangeMaxBytes} bytes: line 1 alone exceeds the limit, the line above is a partial view. "
-            + $"Read {fullPersistedFileId} `./{trimmedContentKind}` in folderId `{processRunRelPathDir}` from startLine 1, startColumn {resumeColumn} to continue.]";
+            + $"Read fullPersistedFileId {fullPersistedFileId} named `./{trimmedContentKind}` in folderId `{processRunRelPathDir}` from startLine 1, startColumn {resumeColumn} to continue.]";
     }
 
     private static async Task RegisterStorableAsync(IStorable storable)
