@@ -201,11 +201,11 @@ public static class TimeTool
         AutoReplenishment = true,
         PermitLimit = 2, // 2 not 1 to allow for "check after nearby approaching deadline" comparison.
         QueueLimit = 0,
-        SegmentsPerWindow = 60 * 2,
-        Window = TimeSpan.FromSeconds(60 * 2),
+        SegmentsPerWindow = 10,
+        Window = TimeSpan.FromSeconds(10),
     });
 
-    [Description("Gets the current date and time, optionally before and after a delay. Rate limited to two time checks (including failed attempts) per sliding window of size 2 minutes. Two checks per sliding window enables \"check after nearby approaching deadline\" comparison.")]
+    [Description("Gets the current date and time, optionally before and after a delay. Rate limited to two time checks (including failed attempts) per sliding window of size 10 seconds. Two checks per sliding window enables \"check after nearby approaching deadline\" comparison.")]
     public static async Task<string> Time([Description("If not null, sleeps this duration then reports time after delay. Minimum 5s, exclude/null for instant time check.")] int? sleepMs = null)
     {
         try
