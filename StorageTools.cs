@@ -948,7 +948,7 @@ public static class StorageTools
 
             // Validate line numbers (1-based)
             if (startLine < 1 || startLine > lines.Length)
-                throw new McpException($"Invalid startLine: {startLine}. Stop blindly reading and use get_storable_info upfront for total line count.", McpErrorCode.InvalidParams);
+                throw new McpException($"Invalid startLine: {startLine}. Stop blindly reading and use info upfront for total line count.", McpErrorCode.InvalidParams);
 
             // Validate startColumn (1-based; one past the line's end is a valid resume position)
             if (startColumn < 1 || startColumn > lines[startLine - 1].Length + 1)
